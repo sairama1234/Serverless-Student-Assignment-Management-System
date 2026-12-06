@@ -1,0 +1,214 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless Student Assignment Management System Demo
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 20
+    MemorySize: 256
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref AssignmentTable
+        UPLOAD_BUCKET: !Ref UploadBucket
+
+Resources:
+
+  # API Gateway
+  AssignmentApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      CorsConfiguration:
+        AllowOrigins:
+          - 'http://localhost:8000'
+          - 'http://127.0.0.1:8000'
+        AllowHeaders:
+          - content-type
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        MaxAge: 600
+
+  # DynamoDB
+  AssignmentTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      SSESpecification:
+        SSEEnabled: true
+
+  # Private S3 bucket
+  UploadBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins:
+              - 'http://localhost:8000'
+              - 'http://127.0.0.1:8000'
+            AllowedMethods:
+              - PUT
+              - GET
+              - HEAD
+            AllowedHeaders:
+              - '*'
+            ExposedHeaders:
+              - ETag
+            MaxAge: 3000
+
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireDemoFiles
+            Status: Enabled
+            ExpirationInDays: 30
+
+      # Send S3 object events to EventBridge
+      NotificationConfiguration:
+        EventBridgeConfiguration:
+          EventBridgeEnabled: true
+
+  # Main API Lambda
+  AssignmentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: app.lambda_handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentTable
+        - S3CrudPolicy:
+            BucketName: !Ref UploadBucket
+
+      Events:
+        ListAssignments:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AssignmentApi
+            Path: /assignments
+            Method: GET
+
+        CreateAssignment:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AssignmentApi
+            Path: /assignments
+            Method: POST
+
+        GetAssignment:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AssignmentApi
+            Path: /assignments/{assignment_id}
+            Method: GET
+
+        CreateUploadUrl:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AssignmentApi
+            Path: /assignments/{assignment_id}/upload-url
+            Method: POST
+
+        RecordSubmission:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AssignmentApi
+            Path: /assignments/{assignment_id}/submissions
+            Method: POST
+
+        ListSubmissions:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AssignmentApi
+            Path: /assignments/{assignment_id}/submissions
+            Method: GET
+
+        GetDownloadUrl:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AssignmentApi
+            Path: /submissions/{submission_id}/download-url
+            Method: GET
+
+  # S3 event processing Lambda
+  ProcessingFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: processor.lambda_handler
+      Timeout: 30
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref AssignmentTable
+        - S3ReadPolicy:
+            BucketName: !Ref UploadBucket
+
+  # EventBridge rule for uploaded files
+  S3UploadEventRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: Trigger Lambda when a student uploads a file
+      State: ENABLED
+      EventPattern:
+        source:
+          - aws.s3
+        detail-type:
+          - Object Created
+        detail:
+          bucket:
+            name:
+              - !Ref UploadBucket
+          object:
+            key:
+              - prefix: assignments/
+      Targets:
+        - Id: FileProcessingLambda
+          Arn: !GetAtt ProcessingFunction.Arn
+
+  # Allow EventBridge to invoke processing Lambda
+  AllowEventBridgeInvoke:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ProcessingFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt S3UploadEventRule.Arn
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway endpoint
+    Value: !Sub 'https://${AssignmentApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+
+  UploadBucketName:
+    Description: S3 upload bucket
+    Value: !Ref UploadBucket
+
+  DynamoDBTableName:
+    Description: DynamoDB table
+    Value: !Ref AssignmentTable
+
+  MainLambdaName:
+    Description: Main API Lambda
+    Value: !Ref AssignmentFunction
+
+  ProcessingLambdaName:
+    Description: S3 event processing Lambda
+    Value: !Ref ProcessingFunction

@@ -1,0 +1,229 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Assignment Manager</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <div class="wrap nav">
+            <b>Assignment Manager</b>
+            <span class="tag">AWS SERVERLESS DEMO</span>
+        </div>
+    </header>
+
+    <main class="wrap">
+
+        <!-- Project introduction -->
+        <section class="hero">
+            <div>
+                <small>CLOUD COMPUTING PROJECT</small>
+                <h1>Student Assignment Management</h1>
+                <p>
+                    Manage coursework and student submissions using
+                    AWS cloud services.
+                </p>
+            </div>
+
+            <label>
+                Demo view
+                <select id="role">
+                    <option value="instructor">Instructor</option>
+                    <option value="student">Student</option>
+                </select>
+            </label>
+        </section>
+
+        <!-- Notification area -->
+        <div id="notice" class="notice hidden"></div>
+
+        <!-- Instructor assignment creation -->
+        <section id="instructorPanel" class="panel">
+            <h2>Create an assignment</h2>
+
+            <form id="createForm" class="form">
+
+                <label>
+                    Assignment title
+                    <input
+                        type="text"
+                        name="title"
+                        placeholder="Enter assignment title"
+                        required
+                    >
+                </label>
+
+                <label>
+                    Course
+                    <input
+                        type="text"
+                        name="course"
+                        placeholder="COSC 5906"
+                        required
+                    >
+                </label>
+
+                <label class="full">
+                    Description
+                    <textarea
+                        name="description"
+                        rows="3"
+                        placeholder="Enter assignment instructions"
+                        required
+                    ></textarea>
+                </label>
+
+                <label>
+                    Due date
+                    <input
+                        type="date"
+                        name="dueDate"
+                        required
+                    >
+                </label>
+
+                <div class="full">
+                    <button class="primary" type="submit">
+                        Create assignment
+                    </button>
+                </div>
+
+            </form>
+        </section>
+
+        <!-- Available assignments -->
+        <section class="panel">
+
+            <div class="heading">
+                <div>
+                    <h2>Available assignments</h2>
+                    <small>
+                        Records retrieved from Amazon DynamoDB
+                    </small>
+                </div>
+
+                <button id="refresh" class="secondary" type="button">
+                    Refresh
+                </button>
+            </div>
+
+            <div id="assignments" class="cards">
+                <p>Loading assignments...</p>
+            </div>
+
+        </section>
+
+        <!-- Student submission form -->
+        <section id="studentPanel" class="panel hidden">
+
+            <h2>Submit assignment</h2>
+
+            <form id="submitForm" class="form">
+
+                <label>
+                    Assignment
+                    <select id="assignmentSelect" required>
+                        <option value="">Choose an assignment</option>
+                    </select>
+                </label>
+
+                <label>
+                    Student name
+                    <input
+                        type="text"
+                        name="studentName"
+                        placeholder="Enter your name"
+                        required
+                    >
+                </label>
+
+                <label>
+                    Student email
+                    <input
+                        type="email"
+                        name="studentEmail"
+                        placeholder="Enter your email"
+                        required
+                    >
+                </label>
+
+                <label>
+                    Select file
+                    <input
+                        type="file"
+                        name="file"
+                        accept=".pdf,.doc,.docx,.txt,.zip,.py,.java,.ppt,.pptx,.xlsx,.csv"
+                        required
+                    >
+                </label>
+
+                <div class="full">
+                    <small>
+                        Maximum file size: 10 MB.
+                        Supported formats: PDF, DOC, DOCX, TXT, ZIP,
+                        PY, JAVA, PPT, PPTX, XLSX and CSV.
+                    </small>
+                </div>
+
+                <div class="full">
+                    <button class="primary" type="submit">
+                        Upload submission
+                    </button>
+                </div>
+
+            </form>
+
+        </section>
+
+        <!-- Instructor submission management -->
+        <section id="submissionsPanel" class="panel">
+
+            <div class="heading">
+                <h2>Student submissions</h2>
+
+                <button
+                    id="loadSubmissions"
+                    class="secondary"
+                    type="button"
+                >
+                    Load submissions
+                </button>
+            </div>
+
+            <label for="submissionAssignment">
+                Select assignment
+            </label>
+
+            <select id="submissionAssignment">
+                <option value="">Choose an assignment</option>
+            </select>
+
+            <div id="submissions">
+                Choose an assignment and load submissions.
+            </div>
+
+        </section>
+
+        <!-- Footer -->
+        <footer>
+            <p>
+                API Gateway · AWS Lambda · DynamoDB · Amazon S3 · CloudWatch
+            </p>
+            <small>
+                Serverless Cloud-Based Student Assignment Management System
+            </small>
+        </footer>
+
+    </main>
+
+    <!-- Application configuration and JavaScript -->
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+
+</body>
+</html>
