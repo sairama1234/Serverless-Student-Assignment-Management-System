@@ -259,6 +259,13 @@ async function loadSubs() {
   }
 }
 
+// Set the Course input placeholder
+const courseInput = document.querySelector('#createForm [name="course"]');
+
+if (courseInput) {
+  courseInput.placeholder = "Enter course number";
+}
+
 // Automatically initialize the application
 role();
 load();
