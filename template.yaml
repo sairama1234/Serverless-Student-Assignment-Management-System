@@ -22,6 +22,7 @@ Resources:
       StageName: '$default'
       CorsConfiguration:
         AllowOrigins:
+          - 'https://sairama1234.github.io'
           - 'http://localhost:8000'
           - 'http://127.0.0.1:8000'
         AllowHeaders:
@@ -63,6 +64,7 @@ Resources:
       CorsConfiguration:
         CorsRules:
           - AllowedOrigins:
+              - 'https://sairama1234.github.io'
               - 'http://localhost:8000'
               - 'http://127.0.0.1:8000'
             AllowedMethods:
